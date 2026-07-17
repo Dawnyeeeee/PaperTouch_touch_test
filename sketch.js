@@ -5,6 +5,7 @@
 // visible even when a finger or paper mechanism covers the touch point.
 
 const FALLBACK_RADIUS = 24;  // px, used when the browser reports no touch radius
+const VISUAL_SCALE = 1.5;    // drawn circle is this multiple of the contact radius
 const GRID_SPACING = 4;      // px between pixel grid dots inside the circle
 const RIPPLE_DURATION = 600; // ms
 const RIPPLE_SCALE = 3.5;    // ripple grows to this multiple of the touch radius
@@ -15,18 +16,19 @@ const activeTouches = new Map();
 const ripples = [];
 let nextColorIndex = 0;
 
-// Morandi palette: muted, low-saturation tones that stay legible on #111
+// High-contrast palette: bright, hue-spread colors that pop on #111,
+// with adjacent entries far apart in hue so simultaneous touches stay distinct
 const TOUCH_COLORS = [
-  [214, 166, 166], // dusty rose
-  [154, 175, 197], // grey blue
-  [163, 181, 154], // sage green
-  [211, 196, 168], // oat
-  [190, 165, 187], // mauve
-  [209, 163, 138], // muted terracotta
-  [168, 160, 191], // misty lavender
-  [148, 184, 178], // grey teal
-  [186, 178, 168], // warm grey
-  [222, 216, 202], // ivory
+  [0, 229, 255],   // cyan
+  [255, 179, 0],   // amber
+  [0, 230, 118],   // spring green
+  [255, 64, 129],  // hot pink
+  [255, 234, 0],   // gold
+  [124, 77, 255],  // violet
+  [255, 110, 64],  // coral
+  [64, 156, 255],  // sky blue
+  [178, 255, 89],  // lime
+  [255, 255, 255], // white
 ];
 
 function setup() {
@@ -57,7 +59,7 @@ function onTouchStart(e) {
     const r = touchRadius(t);
     const colorIndex = nextColorIndex++ % TOUCH_COLORS.length;
     activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY, r, colorIndex });
-    ripples.push({ x: t.clientX, y: t.clientY, r0: r, colorIndex, startTime: millis() });
+    ripples.push({ x: t.clientX, y: t.clientY, r0: r * VISUAL_SCALE, colorIndex, startTime: millis() });
   }
 }
 
@@ -113,28 +115,29 @@ function drawRipples() {
 
 function drawTouch(touch) {
   const [r, g, b] = TOUCH_COLORS[touch.colorIndex];
+  const vr = touch.r * VISUAL_SCALE;
 
   // Pixel grid dots inside the touch circle, aligned to the global
   // GRID_SPACING lattice so dots stay fixed to screen pixels as you drag.
   noStroke();
   fill(r, g, b, 200);
-  const x0 = Math.ceil((touch.x - touch.r) / GRID_SPACING) * GRID_SPACING;
-  const y0 = Math.ceil((touch.y - touch.r) / GRID_SPACING) * GRID_SPACING;
-  for (let gx = x0; gx <= touch.x + touch.r; gx += GRID_SPACING) {
-    for (let gy = y0; gy <= touch.y + touch.r; gy += GRID_SPACING) {
+  const x0 = Math.ceil((touch.x - vr) / GRID_SPACING) * GRID_SPACING;
+  const y0 = Math.ceil((touch.y - vr) / GRID_SPACING) * GRID_SPACING;
+  for (let gx = x0; gx <= touch.x + vr; gx += GRID_SPACING) {
+    for (let gy = y0; gy <= touch.y + vr; gy += GRID_SPACING) {
       const dx = gx - touch.x;
       const dy = gy - touch.y;
-      if (dx * dx + dy * dy <= touch.r * touch.r) {
+      if (dx * dx + dy * dy <= vr * vr) {
         circle(gx, gy, 1.5);
       }
     }
   }
 
-  // Touch area outline
+  // Touch area outline (enlarged for visibility; contact radius is touch.r)
   noFill();
   stroke(r, g, b);
   strokeWeight(2);
-  circle(touch.x, touch.y, touch.r * 2);
+  circle(touch.x, touch.y, vr * 2);
 
   // Center cross
   stroke(255);
