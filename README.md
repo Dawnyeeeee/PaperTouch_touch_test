@@ -4,6 +4,14 @@ A quick test page for [PaperTouch](https://doi.org/10.1145/3613904.3642571) mech
 Open it fullscreen on a tablet, attach your paper mechanism's screen electrodes,
 and watch touch events appear as you actuate the paper switches.
 
+## Live page
+
+**https://dawnyeeeee.github.io/PaperTouch_touch_test/**
+
+Scan to open on a tablet or phone:
+
+<img src="Touch_test.png" alt="QR code for the touch tester page" width="240">
+
 ## What it shows
 
 - A colored circle at every active touch point (up to 10 simultaneous touches).
